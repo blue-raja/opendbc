@@ -344,8 +344,8 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
       ]
     pt_parser = CANParser(DBC[CP.carFingerprint][Bus.pt], msgs, CanBus(CP).ECAN)
     if CP.carFingerprint == CAR.KIA_EV5:
-      # these counters step by 2 on the EV5. The panda still checks the ACCELERATOR counter
-      for msg_name in ("ACCELERATOR", "MANUAL_SPEED_LIMIT_ASSIST"):
+      # these counters don't step by 1 on the EV5. The panda still checks the ACCELERATOR counter
+      for msg_name in ("ACCELERATOR", "MANUAL_SPEED_LIMIT_ASSIST", "NEW_MSG_3D3"):
         pt_parser._add_message(msg_name)
         pt_parser.message_states[pt_parser.dbc.name_to_msg[msg_name].address].ignore_counter = True
 
