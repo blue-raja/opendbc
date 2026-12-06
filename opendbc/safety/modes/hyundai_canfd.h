@@ -58,6 +58,9 @@ static uint8_t hyundai_canfd_get_counter(const CANPacket_t *msg) {
   uint8_t ret = 0;
   if (GET_LEN(msg) == 8U) {
     ret = msg->data[1] >> 4;
+  } else if (safety_setup.hyundai_canfd_accel_counter_7bit && (msg->addr == 0x35U)) {
+    // Kia EV5: ACCELERATOR counter is 7 bits, in data[2] bits 1-7 (bit 0 is always set)
+    ret = msg->data[2] >> 1;
   } else {
     ret = msg->data[2];
   }
@@ -355,6 +358,7 @@ static safety_config hyundai_canfd_init(uint16_t param) {
   safety_setup.hyundai_canfd_lka_steer_msg_alt = GET_FLAG(param, HYUNDAI_PARAM_CANFD_LKA_STEER_MSG_ALT);
   safety_setup.hyundai_canfd_angle_steering = GET_FLAG(safety_setup.current_safety_param_sp, HYUNDAI_PARAM_SP_CANFD_ANGLE_STEERING);
   safety_setup.hyundai_canfd_angle_model_id = hyundai_get_angle_model_id(safety_setup.current_safety_param_sp);
+  safety_setup.hyundai_canfd_accel_counter_7bit = GET_FLAG(safety_setup.current_safety_param_sp, HYUNDAI_PARAM_SP_CANFD_ACCEL_COUNTER_7BIT);
   safety_setup.hyundai_canfd_lfa_alt_steer = GET_FLAG(safety_setup.current_safety_param_sp, HYUNDAI_PARAM_SP_CANFD_LFA_ALT_STEER) &&
                                              safety_setup.hyundai_canfd_angle_steering && !safety_setup.hyundai_canfd_lka_steer_msg &&
                                              safety_setup.hyundai_camera_scc && safety_setup.hyundai_ccnc;
@@ -474,6 +478,16 @@ static safety_config hyundai_canfd_init(uint16_t param) {
         HYUNDAI_CANFD_SCC_ADDR_CHECK(2)
       };
 
+      // Kia EV5: ACCELERATOR is 50 Hz with a 7-bit counter
+      static const RxCheck hyundai_canfd_alt_buttons_accel_counter_7bit_rx_checks[] = {
+        {.msg = {{0x35, 0, 32, 50U, .max_counter = 0x7fU, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+        {.msg = {{0x175, 0, 24, 50U, .max_counter = 0xffU, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+        {.msg = {{0xa0, 0, 24, 100U, .max_counter = 0xffU, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+        {.msg = {{0xea, 0, 24, 100U, .max_counter = 0xffU, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+        {.msg = {{0x1aa, 0, 16, 50U, .ignore_checksum = true, .max_counter = 0xffU, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+        HYUNDAI_CANFD_SCC_ADDR_CHECK(2)
+      };
+
       static const CanMsg hyundai_canfd_lfa_steering_camera_scc_tx_msgs[] = {
         HYUNDAI_CANFD_LFA_STEERING_CAMERA_SCC_TX_MSGS(false)
       };
@@ -497,7 +511,9 @@ static safety_config hyundai_canfd_init(uint16_t param) {
         SET_TX_MSGS(hyundai_canfd_lfa_steering_camera_scc_tx_msgs, ret);
       }
 
-      if (safety_setup.hyundai_canfd_alt_buttons) {
+      if (safety_setup.hyundai_canfd_alt_buttons && safety_setup.hyundai_canfd_accel_counter_7bit) {
+        SET_RX_CHECKS(hyundai_canfd_alt_buttons_accel_counter_7bit_rx_checks, ret);
+      } else if (safety_setup.hyundai_canfd_alt_buttons) {
         SET_RX_CHECKS(hyundai_canfd_alt_buttons_rx_checks, ret);
       } else {
         SET_RX_CHECKS(hyundai_canfd_rx_checks, ret);

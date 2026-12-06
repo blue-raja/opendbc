@@ -516,6 +516,31 @@ class TestHyundaiCanfdLFASteeringAltButtons(TestHyundaiCanfdLFASteeringAltButton
   pass
 
 
+class TestHyundaiCanfdLFASteeringAltButtonsAccelCounter7Bit(TestHyundaiCanfdLFASteeringAltButtonsBase):
+  # Kia EV5: the ACCELERATOR counter steps by 2 over odd values, so safety reads it as a 7-bit counter
+  GAS_MSG = ("ACCELERATOR", "ACCELERATOR_PEDAL")
+  SCC_BUS = 2
+  EXTRA_SAFETY_PARAM = HyundaiSafetyFlags.EV_GAS | HyundaiSafetyFlags.CAMERA_SCC
+  _safety_param_sp = HyundaiSafetyFlagsSP.CANFD_ACCEL_COUNTER_7BIT
+
+  def setUp(self):
+    self.accel_counter = 0
+    super().setUp()
+
+  def _next_accel_values(self, values):
+    self.accel_counter = (self.accel_counter + 1) % 128
+    return {**(values or {}), "COUNTER": 2 * self.accel_counter + 1}
+
+  def _user_gas_msg(self, gas):
+    values = self._next_accel_values({"ACCELERATOR_PEDAL": gas})
+    return self.packer.make_can_msg_safety("ACCELERATOR", self.PT_BUS, values)
+
+  def _rx_check_msg(self, addr, bus, values=None):
+    if addr == 0x35:
+      values = self._next_accel_values(values)
+    return super()._rx_check_msg(addr, bus, values)
+
+
 class TestHyundaiCanfdLKASteeringEV(TestHyundaiCanfdTorqueSteering):
 
   SAFETY_PARAM = HyundaiSafetyFlags.CANFD_LKA_STEER_MSG | HyundaiSafetyFlags.EV_GAS
