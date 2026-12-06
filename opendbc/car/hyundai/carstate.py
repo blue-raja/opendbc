@@ -238,7 +238,7 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
 
     if self.CP.carFingerprint == CAR.KIA_EV5:
       ret.doorOpen = cp.vl["DOORS_EV5"]["DRIVER_DOOR"] == 1
-      ret.seatbeltUnlatched = cp.vl["NEW_MSG_3D3"]["DRIVER_SEATBELT"] == 0
+      ret.seatbeltUnlatched = cp.vl["SEATBELTS_EV5"]["DRIVER_SEATBELT"] == 0
     else:
       ret.doorOpen = cp.vl["DOORS_SEATBELTS"]["DRIVER_DOOR"] == 1
       ret.seatbeltUnlatched = cp.vl["DOORS_SEATBELTS"]["DRIVER_SEATBELT"] == 0
@@ -276,8 +276,8 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
     if self.CP.carFingerprint == CAR.HYUNDAI_KONA_EV_2ND_GEN or self.CP_SP.flags & HyundaiFlagsSP.CCNC:
       left_blinker_sig, right_blinker_sig = "LEFT_LAMP_ALT", "RIGHT_LAMP_ALT"
     if self.CP.carFingerprint == CAR.KIA_EV5:
-      ret.leftBlinker, ret.rightBlinker = self.update_blinker_from_lamp(50, cp.vl["LEFT_TURN_LAMP_EV5"]["LEFT_LAMP"],
-                                                                        cp.vl["RIGHT_TURN_LAMP_EV5"]["RIGHT_LAMP"])
+      ret.leftBlinker, ret.rightBlinker = self.update_blinker_from_lamp(50, cp.vl["TURN_LAMPS_EV5"]["LEFT_LAMP"],
+                                                                        cp.vl["TURN_LAMPS_EV5"]["RIGHT_LAMP"])
     else:
       ret.leftBlinker, ret.rightBlinker = self.update_blinker_from_lamp(50, cp.vl["BLINKERS"][left_blinker_sig],
                                                                         cp.vl["BLINKERS"][right_blinker_sig])
@@ -345,7 +345,7 @@ class CarState(CarStateBase, EsccCarStateBase, MadsCarState, CarStateExt):
     pt_parser = CANParser(DBC[CP.carFingerprint][Bus.pt], msgs, CanBus(CP).ECAN)
     if CP.carFingerprint == CAR.KIA_EV5:
       # these counters don't step by 1 on the EV5. The panda still checks the ACCELERATOR counter
-      for msg_name in ("ACCELERATOR", "MANUAL_SPEED_LIMIT_ASSIST", "NEW_MSG_3D3"):
+      for msg_name in ("ACCELERATOR", "MANUAL_SPEED_LIMIT_ASSIST"):
         pt_parser._add_message(msg_name)
         pt_parser.message_states[pt_parser.dbc.name_to_msg[msg_name].address].ignore_counter = True
 
